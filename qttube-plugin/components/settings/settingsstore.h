@@ -6,7 +6,7 @@ namespace QtTubePlugin
 {
     struct SettingsStore : ConfigStore
     {
-        virtual SettingsWindow* window() { return nullptr; }
+        virtual SettingsWindow* window() = 0;
 
         template<typename T> requires std::derived_from<T, SettingsStore>
         static std::unique_ptr<T> create(const QString& plugin, bool portable)

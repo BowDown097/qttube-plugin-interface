@@ -25,7 +25,7 @@ struct NotificationState;
 struct PaidMessage;
 struct PluginInterface;
 struct PluginMetadata;
-struct RecommendedContinuationData;
+struct RecommendedData;
 struct ResolveUrlData;
 struct SearchCookie;
 struct SettingsStore;
@@ -49,6 +49,19 @@ class WebAuthRoutine;
 class WebChannelInterface;
 class WebPlayer;
 
+struct AuthenticationProvider;
+struct ChannelProvider;
+struct ChannelSubscriptionProvider;
+struct HistoryProvider;
+struct HomeProvider;
+struct LiveChatProvider;
+struct NotificationsProvider;
+struct SearchProvider;
+struct SettingsProvider;
+struct SubFeedProvider;
+struct TrendingProvider;
+struct WatchProvider;
+
 template<typename UserType, typename RoutineType>
     requires std::derived_from<UserType, AuthUser> &&
              std::derived_from<RoutineType, AuthRoutine> &&
@@ -59,9 +72,6 @@ template<typename> class Reply;
 template<typename...> struct Shelf;
 }
 
-using QtTubePluginAuthFunc = QtTubePlugin::AuthStoreBase*(*)();
-using QtTubePluginMetadataFunc = QtTubePlugin::PluginMetadata(*)();
+using QtTubePluginMetadataFunc = QtTubePlugin::PluginMetadata*(*)();
 using QtTubePluginNewInstanceFunc = QtTubePlugin::PluginInterface*(*)();
-using QtTubePluginPlayerFunc = QtTubePlugin::Player*(*)(QtTubePlugin::PlayerSettings*, QWidget*);
-using QtTubePluginSettingsFunc = QtTubePlugin::SettingsStore*(*)();
 using QtTubePluginTargetVersionFunc = const char*(*)();

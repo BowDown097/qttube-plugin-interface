@@ -47,5 +47,6 @@ namespace QtTubePlugin
         QString titleText;
         QString videoId;
         QString viewCountText;
+        std::optional<QString> directLink;
     };
 }

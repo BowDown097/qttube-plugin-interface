@@ -60,6 +60,7 @@ namespace QtTubePlugin
         Q_OBJECT
     public:
         explicit WebPlayer(QtTubePlugin::PlayerSettings* settings, QWidget* parent = nullptr);
+        bool playsFromDirectLink() const override { return false; }
     protected:
         QWebChannel* m_channel;
         WebChannelInterface* m_interface;
