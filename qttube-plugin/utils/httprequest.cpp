@@ -1,4 +1,5 @@
 #include "httprequest.h"
+#include "filesystem.h"
 #include <QNetworkDiskCache>
 #include <QStandardPaths>
 
@@ -43,7 +44,7 @@ QNetworkAccessManager* HttpReply::networkAccessManager()
 
         QNetworkDiskCache* diskCache = new QNetworkDiskCache(nam);
         diskCache->setCacheDirectory(
-            QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QLatin1String("/http/"));
+            FS::joinPaths(QStandardPaths::writableLocation(QStandardPaths::CacheLocation), "http"));
         nam->setCache(diskCache);
 
         return nam;

@@ -1,10 +1,7 @@
 #pragma once
-#include <QMutex>
-#include <QString>
+#include <QDir>
+#include <QReadWriteLock>
 
-/**
- * @brief Not thread-safe
- */
 class LocalCache
 {
 public:
@@ -13,8 +10,8 @@ public:
 
     const QByteArray& getName() const { return name; }
 
-    void setMaxSeconds(uint value) { maxSeconds = value; }
-    void setMaxSize(uint value) { maxSize = value; }
+    void setMaxSeconds(uint value);
+    void setMaxSize(quint64 value);
 
     void clear();
     void insert(const QByteArray& key, const QByteArray& value);
@@ -22,15 +19,15 @@ public:
     QByteArray value(const QByteArray& key);
 private:
     explicit LocalCache(const QByteArray& name);
-    QString cachePath(const QByteArray& key) const { return directory + QLatin1String(key); }
+    QString cachePath(const QByteArray& key) const;
     void expire();
     bool isCached(const QString& path);
 
-    QString directory;
-    uint insertCount{};
+    QDir directory;
+    uint insertCount = 0;
     uint maxSeconds = 86400 * 30;
-    qint64 maxSize = 1024 * 1024 * 100;
-    QMutex mutex;
+    quint64 maxSize = 1024 * 1024 * 100;
+    QReadWriteLock lock;
     QByteArray name;
-    qint64 size{};
+    quint64 size = 0;
 };

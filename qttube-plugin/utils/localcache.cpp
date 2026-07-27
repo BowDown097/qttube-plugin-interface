@@ -1,17 +1,19 @@
 #include "localcache.h"
+#include "filesystem.h"
 #include <QCryptographicHash>
 #include <QDateTime>
-#include <QDebug>
-#include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
-#include <QMap>
+#include <QMutex>
 #include <QStandardPaths>
 
 LocalCache* LocalCache::instance(const QByteArray& name)
 {
+    static QMutex instancesMutex;
     static std::unordered_map<QByteArray, std::unique_ptr<LocalCache>> instances;
+
+    QMutexLocker locker(&instancesMutex);
     if (auto it = instances.find(name); it != instances.end())
         return it->second.get();
 
@@ -21,56 +23,54 @@ LocalCache* LocalCache::instance(const QByteArray& name)
 }
 
 LocalCache::LocalCache(const QByteArray& name)
-    : directory(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + '/' + QLatin1String(name) + '/'),
+    : directory(FS::joinPaths(QStandardPaths::writableLocation(QStandardPaths::CacheLocation), name)),
       name(name) {}
+
+QString LocalCache::cachePath(const QByteArray& key) const
+{
+    return directory.filePath(key);
+}
 
 void LocalCache::clear()
 {
+    QWriteLocker locker(&lock);
     size = 0;
     insertCount = 0;
-    mutex.lock();
-    QDir(directory).removeRecursively();
-    mutex.unlock();
+    directory.removeRecursively();
 }
 
+// make sure the caller has acquired a QWriteLock
 void LocalCache::expire()
 {
-    if (!mutex.tryLock())
-        return;
-
-    QDirIterator dirIter(directory, QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    QMultiMap<QDateTime, QString> cacheItems;
+    std::multimap<QDateTime, QFileInfo> cacheItems;
     qint64 totalSize = 0;
+
+    QDirIterator dirIter(directory.path(), QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
     while (dirIter.hasNext())
     {
-        QString path = dirIter.next();
+        dirIter.next();
         QFileInfo info = dirIter.fileInfo();
-        cacheItems.insert(info.birthTime(), path);
         totalSize += info.size();
+        cacheItems.emplace(info.birthTime(), info);
     }
 
-    int removedFiles = 0;
-    qint64 goal = (maxSize * 9) / 10;
-
-    for (auto it = cacheItems.constBegin(); it != cacheItems.constEnd(); ++it, ++removedFiles)
+    qint64 goal = maxSize - maxSize / 10;
+    for (const auto& [_, info] : cacheItems)
     {
         if (totalSize < goal)
             break;
-        QFile file(it.value());
-        qint64 fileSize = file.size();
-        file.remove();
-        totalSize -= fileSize;
+        if (QFile::remove(info.filePath()))
+            totalSize -= info.size();
     }
 
     size = totalSize;
-    mutex.unlock();
 }
 
 QByteArray LocalCache::hash(const QByteArray& s)
 {
     QCryptographicHash hash(QCryptographicHash::Sha1);
     hash.addData(s);
-    const QByteArray h = QByteArray::number(*reinterpret_cast<const qlonglong *>(hash.result().constData()), 36);
+    const QByteArray h = QByteArray::number(*reinterpret_cast<const qlonglong*>(hash.result().constData()), 36);
     QByteArray p;
     p.reserve(h.length() + 2);
     p.append(h.at(0));
@@ -83,53 +83,69 @@ QByteArray LocalCache::hash(const QByteArray& s)
 
 void LocalCache::insert(const QByteArray& key, const QByteArray& value)
 {
-    const QString path = cachePath(key);
-    if (const QString parentDir = path.left(path.lastIndexOf('/')); !QFile::exists(parentDir))
-        QDir().mkpath(parentDir);
+    QWriteLocker locker(&lock);
 
-    if (QFile file(path); file.open(QFile::WriteOnly))
-    {
-        file.write(value);
-        if (size > 0)
-            size += value.size();
+    QString path = cachePath(key);
+    QDir().mkpath(QFileInfo(path).absolutePath());
 
-        // expire cache every n inserts
-        if (maxSize > 0 && ++insertCount % 100 == 0 && (size == 0 || size > maxSize))
-            expire();
-    }
-    else
+    QFile file(path);
+    if (!file.open(QFile::WriteOnly))
     {
-        qWarning() << "Cannot create" << path;
+        qWarning() << "insert():" << path << file.errorString();
+        return;
     }
+
+    file.write(value);
+    if (size > 0)
+        size += value.size();
+
+    // expire cache every n inserts
+    if (maxSize > 0 && ++insertCount % 100 == 0 && (size == 0 || size > maxSize))
+        expire();
 }
 
+// make sure the caller has acquired a QReadLock
 bool LocalCache::isCached(const QString& path)
 {
-    bool cached = QFile::exists(path) &&
-        (maxSeconds == 0 || QFileInfo(path).birthTime().secsTo(QDateTime::currentDateTimeUtc()) < maxSeconds);
-    return cached;
+    QFileInfo info(path);
+    return info.exists() &&
+        (maxSeconds == 0 || info.birthTime().secsTo(QDateTime::currentDateTimeUtc()) < maxSeconds);
 }
 
 QByteArray LocalCache::possiblyStaleValue(const QByteArray& key)
 {
+    QReadLocker locker(&lock);
     if (QFile file(cachePath(key)); file.open(QFile::ReadOnly))
         return file.readAll();
-    return QByteArray();
+    return {};
+}
+
+void LocalCache::setMaxSeconds(uint value)
+{
+    QWriteLocker locker(&lock);
+    maxSeconds = value;
+}
+
+void LocalCache::setMaxSize(quint64 value)
+{
+    QWriteLocker locker(&lock);
+    maxSize = value;
 }
 
 QByteArray LocalCache::value(const QByteArray& key)
 {
-    const QString path = cachePath(key);
-    if (!isCached(path))
-        return QByteArray();
+    QReadLocker locker(&lock);
 
-    if (QFile file(path); file.open(QFile::ReadOnly))
+    QString path = cachePath(key);
+    if (!isCached(path))
+        return {};
+
+    QFile file(path);
+    if (!file.open(QFile::ReadOnly))
     {
-        return file.readAll();
+        qWarning() << "value():" << file.fileName() << file.errorString();
+        return {};
     }
-    else
-    {
-        qWarning() << file.fileName() << file.errorString();
-        return QByteArray();
-    }
+
+    return file.readAll();
 }

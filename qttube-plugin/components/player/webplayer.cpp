@@ -6,7 +6,9 @@
 #include <QWebEngineSettings>
 
 // wanted to put this in a resource file but it seemingly doesn't work in this context. sad!
-constexpr QLatin1StringView UtilitiesScriptData(R"(
+namespace
+{
+const QString utilitiesScriptData = QStringLiteral(R"(
 function addStyle(css) {
     let style = document.createElement("style");
     style.type = "text/css";
@@ -65,6 +67,7 @@ function waitForElement(selector) {
         });
     });
 })");
+}
 
 namespace QtTubePlugin
 {
@@ -123,7 +126,7 @@ namespace QtTubePlugin
         m_view->page()->setWebChannel(m_channel);
 
         loadScriptFile(":/qtwebchannel/qwebchannel.js", QWebEngineScript::DocumentCreation);
-        loadScriptData(UtilitiesScriptData, QWebEngineScript::DocumentCreation);
+        loadScriptData(utilitiesScriptData, QWebEngineScript::DocumentCreation);
 
         m_view->settings()->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
         m_view->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, false);
