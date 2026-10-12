@@ -23,6 +23,23 @@ namespace QtTubePlugin
         bool qualityFromPlayer{};
         bool vaapi{};
         bool volumeFromPlayer{};
+
+        static uint qualityAsValue(Quality q)
+        {
+            switch (q)
+            {
+            case Quality::HD4320: return 4320;
+            case Quality::HD2160: return 2160;
+            case Quality::HD1440: return 1440;
+            case Quality::HD1080: return 1080;
+            case Quality::HD720: return 720;
+            case Quality::SD480: return 480;
+            case Quality::SD360: return 360;
+            case Quality::SD240: return 240;
+            case Quality::SD144: return 144;
+            default: return 0;
+            }
+        }
     signals:
         void h264OnlyChanged(bool);
         void preferredQualityChanged(QtTubePlugin::PlayerSettings::Quality);

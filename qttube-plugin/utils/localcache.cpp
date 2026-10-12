@@ -45,11 +45,9 @@ void LocalCache::expire()
     std::multimap<QDateTime, QFileInfo> cacheItems;
     qint64 totalSize = 0;
 
-    QDirIterator dirIter(directory.path(), QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (dirIter.hasNext())
+    for (QDirIterator it(directory.path(), QDir::Files, QDirIterator::Subdirectories); it.hasNext();)
     {
-        dirIter.next();
-        QFileInfo info = dirIter.fileInfo();
+        QFileInfo info = it.nextFileInfo();
         totalSize += info.size();
         cacheItems.emplace(info.birthTime(), info);
     }

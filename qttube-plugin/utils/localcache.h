@@ -5,6 +5,9 @@
 class LocalCache
 {
 public:
+    // instance() is preferred
+    explicit LocalCache(const QByteArray& name);
+
     static LocalCache* instance(const QByteArray& name);
     static QByteArray hash(const QByteArray& s);
 
@@ -18,7 +21,6 @@ public:
     QByteArray possiblyStaleValue(const QByteArray& key);
     QByteArray value(const QByteArray& key);
 private:
-    explicit LocalCache(const QByteArray& name);
     QString cachePath(const QByteArray& key) const;
     void expire();
     bool isCached(const QString& path);

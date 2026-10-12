@@ -7,6 +7,6 @@ namespace QtTubePlugin
     struct RecommendedData
     {
         std::any nextContinuation;
-        QList<QtTubePlugin::Video> videos;
+        QList<Video> videos;
     };
 }

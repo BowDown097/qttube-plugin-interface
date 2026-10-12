@@ -13,6 +13,16 @@ namespace QtTubePlugin
         int updateIntervalMs = 1000;
     };
 
+    struct VideoSource
+    {
+        enum Type { Direct, Adaptive };
+
+        Type type{};
+        QString url;
+        uint resolution{};
+        float framerate{};
+    };
+
     struct VideoData
     {
         struct Continuations
@@ -47,6 +57,6 @@ namespace QtTubePlugin
         QString titleText;
         QString videoId;
         QString viewCountText;
-        std::optional<QString> directLink;
+        QList<VideoSource> sources;
     };
 }

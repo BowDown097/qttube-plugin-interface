@@ -111,7 +111,7 @@ namespace QtTubePlugin
         QWidget::resizeEvent(event);
     }
 
-    WebPlayer::WebPlayer(QtTubePlugin::PlayerSettings* settings, QWidget* parent)
+    WebPlayer::WebPlayer(PlayerSettings* settings, QWidget* parent)
         : Player(settings, parent),
           m_interface(new WebChannelInterface(this)),
           m_view(new QWebEngineView(this))

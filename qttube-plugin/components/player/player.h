@@ -18,19 +18,14 @@ namespace QtTubePlugin
             State_Cued = 5
         };
 
-        explicit Player(QtTubePlugin::PlayerSettings* settings, QWidget* parent = nullptr)
+        explicit Player(PlayerSettings* settings, QWidget* parent = nullptr)
             : QWidget(parent), m_settings(settings) {}
-        QtTubePlugin::PlayerSettings* settings() const { return m_settings; }
-
-        /**
-         * @return Whether this player plays from direct media links (e.g. https://video.com/index.m3u8).
-         */
-        virtual bool playsFromDirectLink() const = 0;
+        PlayerSettings* settings() const { return m_settings; }
     public slots:
         virtual void play(const QString& input, int progress) = 0;
         virtual void seek(int progress) = 0;
     private:
-        QtTubePlugin::PlayerSettings* m_settings;
+        PlayerSettings* m_settings;
     signals:
         void copyToClipboardRequested(const QString& text);
         void newState(QtTubePlugin::Player::PlayerState state);
