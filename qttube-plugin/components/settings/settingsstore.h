@@ -8,10 +8,11 @@ namespace QtTubePlugin
     {
         virtual SettingsWindow* window() = 0;
 
-        template<typename T> requires std::derived_from<T, SettingsStore>
-        static std::unique_ptr<T> create(const QString& plugin, bool portable)
+        template<typename T, typename... Args>
+            requires std::derived_from<T, SettingsStore> && std::constructible_from<T, Args...>
+        static std::unique_ptr<T> create(const QString& pluginName, Args&&... args)
         {
-            return ConfigStore::create<T>(plugin, "settings", portable);
+            return ConfigStore::create<T>(pluginName, "settings", std::forward<Args>(args)...);
         }
     };
 }

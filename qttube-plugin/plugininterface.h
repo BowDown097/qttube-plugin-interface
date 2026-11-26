@@ -1,8 +1,6 @@
 #pragma once
 #include "pluginmetadata.h"
 #include "providers/providerregistry.h"
-#include "utils/filesystem.h"
-#include <QCoreApplication>
 
 namespace QtTubePlugin
 {
@@ -12,20 +10,6 @@ namespace QtTubePlugin
         virtual void init() {}
         virtual void registerProviders(ProviderRegistry&) = 0;
     };
-
-    static bool isPortableBuild()
-    {
-        static const bool result =
-            QFile::exists(FS::joinPaths(QCoreApplication::applicationDirPath(), "portable.txt"));
-        return result;
-    }
-
-    static bool isSelfContainedBuild()
-    {
-        static const bool result = isPortableBuild() ||
-            QFile::exists(FS::joinPaths(QCoreApplication::applicationDirPath(), "selfcontained.txt"));
-        return result;
-    }
 }
 
 using QtTubePluginMetadataFunc = QtTubePlugin::PluginMetadata*(*)();

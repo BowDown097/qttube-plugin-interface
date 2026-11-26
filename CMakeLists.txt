@@ -39,6 +39,7 @@ target_sources(QtTube-PluginInterface
     PUBLIC
         FILE_SET HEADERS FILES
             qttube-plugin/pluginfwd.h
+            qttube-plugin/plugininfo.h
             qttube-plugin/plugininterface.h
             qttube-plugin/pluginmetadata.h
             qttube-plugin/components/configstore.h

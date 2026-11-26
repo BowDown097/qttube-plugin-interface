@@ -5,17 +5,6 @@
 #include "qttube-plugin/components/replytypes/replytypes.h"
 #include "qttube-plugin/components/settings/settingsstore.h"
 
-#define _QTTUBE_STORE_BODY(StoreClass, UserClass) \
-    static std::unique_ptr<UserClass> p = QtTubePlugin::StoreClass::create<UserClass>(\
-        PLUGIN_NAME, QtTubePlugin::isPortableBuild()); \
-    return p.get(); \
-
-#define QTTUBE_GETAUTHSTORE_IMPL(AuthClass) \
-    _QTTUBE_STORE_BODY(AuthStoreBase, AuthClass)
-
-#define QTTUBE_GETSETTINGSSTORE_IMPL(SettingsClass) \
-    _QTTUBE_STORE_BODY(SettingsStore, SettingsClass)
-
 namespace QtTubePlugin
 {
     struct AuthenticationProvider : ProviderBase

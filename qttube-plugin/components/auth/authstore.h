@@ -41,10 +41,11 @@ namespace QtTubePlugin
         virtual void unauthenticate() = 0;
         virtual void update(const InitialAccountData& data) = 0;
 
-        template<typename T> requires std::derived_from<T, AuthStoreBase>
-        static std::unique_ptr<T> create(const QString& plugin, bool portable)
+        template<typename T, typename... Args>
+            requires std::derived_from<T, AuthStoreBase> && std::constructible_from<T, Args...>
+        static std::unique_ptr<T> create(const QString& pluginName, Args&&... args)
         {
-            return ConfigStore::create<T>(plugin, "auth", portable);
+            return ConfigStore::create<T>(pluginName, "auth", std::forward<Args>(args)...);
         }
     protected:
         std::vector<std::unique_ptr<AuthUser>> m_credentials;

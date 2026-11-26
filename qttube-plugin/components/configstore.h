@@ -1,6 +1,5 @@
 #pragma once
-#include "qttube-plugin/utils/filesystem.h"
-#include <QCoreApplication>
+#include "qttube-plugin/plugininfo.h"
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -16,27 +15,28 @@ namespace QtTubePlugin
 
         const QString& configPath() const { return m_configPath; }
 
-        template<typename T> requires std::derived_from<T, ConfigStore>
-        static std::unique_ptr<T> create(const QString& plugin, const QString& key, bool portable)
+        template<typename T, typename... Args>
+            requires std::derived_from<T, ConfigStore> && std::constructible_from<T, Args...>
+        static std::unique_ptr<T> create(const QString& pluginName, const QString& key, Args&&... args)
         {
-            auto inst = std::make_unique<T>();
-            inst->m_configPath = resolveConfigPath(plugin, key, portable);
+            auto inst = std::make_unique<T>(std::forward<Args>(args)...);
+            inst->m_configPath = resolveConfigPath(pluginName, key);
             return inst;
         }
 
-        static QString resolveConfigPath(const QString& plugin, const QString& key, bool portable)
+        static QString resolveConfigPath(const QString& pluginName, const QString& key)
         {
-            const QString appConfigLocation = portable
+            const QString appConfigLocation = QtTubePlugin::isPortableBuild()
                 ? FS::joinPaths(QCoreApplication::applicationDirPath(), "config")
                 : QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-            return FS::joinPaths(appConfigLocation, plugin.toLower().replace(' ', '-'), key + ".ini");
+            return FS::joinPaths(appConfigLocation, pluginName.toLower().replace(' ', '-'), key + ".ini");
         }
     protected:
-        void setConfigPath(const QString& configPath) { m_configPath = configPath; }
-        void setConfigPath(QString&& configPath) { m_configPath = std::move(configPath); }
+        void setConfigPath(const QString& path) { m_configPath = path; }
+        void setConfigPath(QString&& path) { m_configPath = std::move(path); }
 
         template<typename T> requires std::constructible_from<QVariant, T>
-        void readIntoList(QSettings& settings, QList<T>& list, const QString& prefix, const QString& key)
+        static void readIntoList(QSettings& settings, QList<T>& list, const QString& prefix, const QString& key)
         {
             list.clear();
             int sz = settings.beginReadArray(prefix);
@@ -49,7 +49,7 @@ namespace QtTubePlugin
         }
 
         template<typename T> requires std::constructible_from<QVariant, T>
-        void writeList(QSettings& settings, const QList<T>& list, const QString& prefix, const QString& key)
+        static void writeList(QSettings& settings, const QList<T>& list, const QString& prefix, const QString& key)
         {
             settings.beginWriteArray(prefix);
             for (int i = 0; i < list.size(); ++i)
