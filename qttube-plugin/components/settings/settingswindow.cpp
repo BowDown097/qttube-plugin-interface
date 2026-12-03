@@ -18,7 +18,10 @@ namespace QtTubePlugin
                 "Unsaved Changes", "You have unsaved changes. Would you like to save them?",
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
             if (unsavedResponse == QMessageBox::Yes)
+            {
                 saveSettings();
+                QMessageBox::information(this, "Settings Saved", "Settings saved successfully.");
+            }
         }
 
         QWidget::closeEvent(event);
@@ -34,13 +37,17 @@ namespace QtTubePlugin
 
     void SettingsWindow::setupSaveButton(QPushButton* saveButton, bool makeDynamic, QList<QWidget*> filteredWidgets)
     {
-        connect(saveButton, &QPushButton::clicked, this, [this, saveButton] {
+        connect(saveButton, &QPushButton::clicked, this, [=, this] {
             saveSettings();
-            saveButton->setEnabled(false);
+            QMessageBox::information(this, "Settings Saved", "Settings saved successfully.");
+            if (makeDynamic)
+                saveButton->setEnabled(false);
         });
 
         if (!makeDynamic)
             return;
+
+        saveButton->setEnabled(false);
 
         if (!filteredWidgets.contains(saveButton))
             filteredWidgets.prepend(saveButton);
