@@ -13,6 +13,7 @@ namespace QtTubePlugin
         Q_PROPERTY(bool qualityFromPlayer MEMBER qualityFromPlayer NOTIFY qualityFromPlayerChanged)
         Q_PROPERTY(bool vaapi MEMBER vaapi NOTIFY vaapiChanged)
         Q_PROPERTY(bool volumeFromPlayer MEMBER volumeFromPlayer NOTIFY volumeFromPlayerChanged)
+        Q_PROPERTY(bool alwaysEnableSubtitles MEMBER alwaysEnableSubtitles NOTIFY alwaysEnableSubtitlesChanged)
     public:
         enum class Quality { Auto, HD4320, HD2160, HD1440, HD1080, HD720, SD480, SD360, SD240, SD144 };
         Q_ENUM(Quality)
@@ -23,6 +24,7 @@ namespace QtTubePlugin
         bool qualityFromPlayer{};
         bool vaapi{};
         bool volumeFromPlayer{};
+        bool alwaysEnableSubtitles{};
 
         static uint qualityAsValue(Quality q)
         {
@@ -47,5 +49,6 @@ namespace QtTubePlugin
         void qualityFromPlayerChanged(bool);
         void vaapiChanged(bool);
         void volumeFromPlayerChanged(bool);
+        void alwaysEnableSubtitlesChanged(bool);
     };
 }
